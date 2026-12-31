@@ -190,8 +190,9 @@ def build_backfill_report(today, days, items):
     for name, c in kws.most_common(30):
         lines.append(f"- {name}：{c} 則")
     lines.append("")
-    lines.append("## 最新 50 則")
-    for r in items[:50]:
+    lines.append("## 最新 50 則（依日期）")
+    for r in sorted([x for x in items if x.get("date")],
+                    key=lambda x: x["date"], reverse=True)[:50]:
         lines.append(f"- [{r['title']}]({r['url']}) — {r['source'] or '課程頁'} — {r['kw']} — {r['date']}")
     return "\n".join(lines) + "\n"
 
@@ -226,11 +227,19 @@ def main():
         print(f"  GN [{i+1}/{len(news_q)}] {kw} → {len(r)}", flush=True)
         found.extend(r)
         time.sleep(0.5)
+    zero_streak = 0
     for i, kw in enumerate(course_q):
         r = ddg(kw + " 課程")
         print(f"  DDG [{i+1}/{len(course_q)}] {kw} → {len(r)}", flush=True)
         found.extend(r)
-        time.sleep(2.5)
+        if not r:
+            zero_streak += 1
+            if zero_streak >= 3:
+                print("  DDG 連續 3 次 0 筆（限流）→ 提早停", flush=True)
+                break
+        else:
+            zero_streak = 0
+        time.sleep(20)
 
     seen = load_seen()
     new = []

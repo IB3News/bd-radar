@@ -12,12 +12,15 @@ import sys
 import csv
 import json
 import time
+import random
 import urllib.request
 import urllib.parse
 import urllib.error
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VER = "v21.0"
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 
 
 def query(token, term, limit, pages=6):
@@ -34,7 +37,8 @@ def query(token, term, limit, pages=6):
     out = []
     for _ in range(pages):
         try:
-            with urllib.request.urlopen(url, timeout=40) as r:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=40) as r:
                 d = json.loads(r.read().decode())
         except urllib.error.HTTPError as e:
             print("  HTTP", e.code, e.read().decode()[:120])
@@ -47,7 +51,7 @@ def query(token, term, limit, pages=6):
         if not nxt or len(out) >= limit:
             break
         url = nxt
-        time.sleep(0.3)
+        time.sleep(random.uniform(1.0, 3.0))
     return out[:limit]
 
 
@@ -92,7 +96,13 @@ def main():
                 d = r.get("ad_delivery_start_time") or ""
                 if d and (not e["first_seen"] or d < e["first_seen"]):
                     e["first_seen"] = d
-            time.sleep(0.8)
+            # 模擬真人：每詞之間隨機 5–20 秒；每 15 詞長休 60–180 秒
+            if done % 15 == 0 and done < total_terms:
+                pause = random.uniform(60, 180)
+                print(f"  長休 {pause:.0f}s ...", flush=True)
+                time.sleep(pause)
+            else:
+                time.sleep(random.uniform(5, 20))
 
     with open(out, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)

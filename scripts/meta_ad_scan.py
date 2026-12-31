@@ -102,7 +102,7 @@ def main():
                 print(f"  長休 {pause:.0f}s ...", flush=True)
                 time.sleep(pause)
             else:
-                time.sleep(random.uniform(5, 20))
+                time.sleep(random.uniform(10, 30))
 
     with open(out, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)

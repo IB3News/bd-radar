@@ -9,7 +9,7 @@ concurrency:
   group: bd-scan
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   scan:
@@ -32,8 +32,24 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python scripts/transparency_scan.py
       - name: Meta 廣告庫掃描
+        continue-on-error: true
         env:
           FB_AD_LIBRARY_TOKEN: ${{ secrets.FB_AD_LIBRARY_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python scripts/meta_ad_scan.py
+      - name: 新招生頁掃描（DDG）
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/course_scan.py
+      - name: Commit course state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f state/course_seen.txt ]; then git add state/course_seen.txt; fi
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "course_scan: $(TZ=Asia/Taipei date +%F)"
+          git pull --rebase origin main || true
+          git push

@@ -1,0 +1,39 @@
+name: BD 掃描農場
+
+on:
+  schedule:
+    - cron: "15 0 * * 1"   # 週一 08:15 台北
+  workflow_dispatch:
+
+concurrency:
+  group: bd-scan
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安裝 Playwright
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Google 透明報告掃描
+        continue-on-error: true
+        env:
+          BD_DOMAINS: ${{ secrets.BD_DOMAINS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/transparency_scan.py
+      - name: Meta 廣告庫掃描
+        env:
+          FB_AD_LIBRARY_TOKEN: ${{ secrets.FB_AD_LIBRARY_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/meta_ad_scan.py
